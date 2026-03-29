@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phone Location Tracker Demo</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            padding: 40px;
+            max-width: 500px;
+            width: 90%;
+            text-align: center;
+        }
+
+        .logo {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .input-group {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        input[type="tel"] {
+            width: 100%;
+            padding: 15px 20px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 1.1em;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+
+        input[type="tel"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .track-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.2em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .track-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .track-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result {
+            display: none;
+            margin-top: 30px;
+            padding: 20px;
+            background: #f8f9ff;
+            border-radius: 12px;
+            border-left: 5px solid #667eea;
+        }
+
+        .location-info h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .map-container {
+            height: 250px;
+            background: #e1e5e9;
+            border-radius: 10px;
+            margin: 15px 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .map-placeholder {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .coords {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            font-size: 0.95em;
+            color: #555;
+        }
+
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 0.9em;
+        }
+
+        .accuracy {
+            color: #28a745;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="logo">📱 TrackPhone</div>
+        <div class="subtitle">Demo Location Tracker</div>
+        
+        <div class="input-group">
+            <input type="tel" id="phoneNumber" placeholder="+1 (555) 123-4567" maxlength="15">
+        </div>
+        
+        <button class="track-btn" onclick="trackLocation()">Track Location</button>
+        
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <div>Locating device...</div>
+        </div>
+        
+        <div class="result" id="result">
+            <div class="location-info">
+                <h3>📍 Location Found</h3>
+                <div class="map-container">
+                    <div class="map-placeholder">
+                        🗺️ Interactive Map<br>
+                        <small>(Demo - Simulated location)</small>
+                    </div>
+                </div>
+                <div class="coords">
+                    <span>Latitude: <strong id="lat">37.7749° N</strong></span>
+                    <span>Longitude: <strong id="lng">-122.4194° W</strong></span>
+                </div>
+                <div style="margin-top: 10px;">
+                    <span class="accuracy">Accuracy: ~50m</span>
+                </div>
+                <div style="font-size: 0.9em; color: #666; margin-top: 10px;">
+                    Address: 1 Dr Carlton B Goodlett Pl, San Francisco, CA
+                </div>
+            </div>
+        </div>
+        
+        <div class="warning">
+            <strong>⚠️ Demo Only</strong><br>
+            This is a simulation. Real phone tracking requires:
+            <ul style="text-align: left; margin-top: 10px; font-size: 0.85em;">
+                <li>Device GPS consent</li>
+                <li>Carrier API access</li>
+                <li>Legal authorization</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        function trackLocation() {
+            const phoneInput = document.getElementById('phoneNumber');
+            const phone = phoneInput.value.trim().replace(/\D/g, '');
+            
+            if (phone.length < 10) {
+                alert('Please enter a valid phone number');
+                return;
+            }
+            
+            // Show loading
+            document.getElementById('loading').style.display = 'block';
+            document.querySelector('.track-btn').disabled = true;
+            document.getElementById('result').style.display = 'none';
+            
+            // Simulate API delay
+            setTimeout(() => {
+                // Generate random location nearby SF for demo
+                const baseLat = 37.7749;
+                const baseLng = -122.4194;
+                const lat = (baseLat + (Math.random() - 0.5) * 0.1).toFixed(4);
+                const lng = (baseLng + (Math.random() - 0.5) * 0.1).toFixed(4);
+                
+                document.getElementById('lat').textContent = lat + '° N';
+                document.getElementById('lng').textContent = lng + '° W';
+                
+                // Hide loading, show result
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('result').style.display = 'block';
+                document.querySelector('.track-btn').disabled = false;
+                document.querySelector('.track-btn').textContent = 'Track Another';
+                
+                phoneInput.value = '';
+            }, 2000);
+        }
+
+        // Allow Enter key to track
+        document.getElementById('phoneNumber').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                trackLocation();
+            }
+        });
+
+        // Format phone number input
+        document.getElementById('phoneNumber').addEventListener('input', function(e) {
+            let value = e.target.value.replace(/\D/g, '');
+            if (value.length >= 6) {
+                value = value.replace(/(\d{3})(\d{3})(\d{4})/, '($1) $2-$3');
+            } else if (value.length >= 3) {
+                value = value.replace(/(\d{3})(\d{0,3})/, '($1) $2');
+            }
+            e.target.value = value;
+        });
+    </script>
+</body>
+</html>
